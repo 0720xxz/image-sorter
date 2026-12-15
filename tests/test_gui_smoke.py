@@ -196,6 +196,15 @@ class TestGuiShell(unittest.TestCase):
         self.assertTrue(self.app.var_recursive.get())
         dialog.destroy()
 
+    def test_batch_event_without_item_is_logged(self):
+        """pruned 这类批次级事件没有单个文件，item 是 None，不能当 Item 用。"""
+        while not self.app.events.empty():
+            self.app.events.get_nowait()
+        self.app._on_exec_event("pruned", None, "清理了 2 个空文件夹")
+        kind, args = self.app.events.get_nowait()
+        self.assertEqual(kind, "log")
+        self.assertIn("清理了 2 个空文件夹", args[0])
+
     def test_event_handlers_all_exist(self):
         for kind in ("log", "progress_text", "progress_value", "scan_done",
                      "exec_done", "undo_done", "failed"):
