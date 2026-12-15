@@ -358,6 +358,17 @@ class TestRobustness(unittest.TestCase):
         undo(result.undo_file)
         self.assertEqual(sorted(p.name for p in self.source.glob("*.jpg")), ["a.jpg", "b.jpg"])
 
+    def test_deleted_duplicates_counted_separately(self):
+        (self.source / "a.jpg").write_bytes(self.jpg)
+        (self.source / "b.jpg").write_bytes(self.jpg)
+        plan = build_plan(Options(source=str(self.source), rename_files=False,
+                                  delete_duplicates=True))
+        result = execute(plan)
+        self.assertEqual(result.deleted, 1, "直接删除的重复文件要单独计数")
+        self.assertEqual(result.trashed, 0, "删除不该算进 trash")
+        self.assertFalse((self.source / ".imagesorter_undo" / "trash").exists())
+        self.assertFalse((self.source / "b.jpg").exists())
+
     def test_month_folder_with_old_name_gets_renamed(self):
         folder = self.source / "2020-03"
         folder.mkdir()
