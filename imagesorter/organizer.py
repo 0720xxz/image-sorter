@@ -128,9 +128,9 @@ def execute(plan: Plan, on_event=None, should_cancel=None) -> ExecResult:
         if on_event:
             on_event("done", item, f"{index}/{total}")
 
-    # 重复文件：默认挪进撤销目录下的 trash，直接删是可选项
+    # 重复文件：只在 move 模式处理，copy/link 的源文件必须原地不动
     duplicates = [item for item in plan.items if item.action == "duplicate"]
-    if duplicates:
+    if duplicates and mode == "move":
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         trash_root = plan.root / UNDO_DIR / "trash" / stamp
         for item in duplicates:
@@ -162,7 +162,11 @@ def execute(plan: Plan, on_event=None, should_cancel=None) -> ExecResult:
             if on_event:
                 on_event("trash", item, item.note)
 
-    result.undo_file = _write_undo(plan.root, mode, pairs)
+    try:
+        result.undo_file = _write_undo(plan.root, mode, pairs)
+    except Exception as exc:  # noqa: BLE001 - the files are already moved
+        result.undo_file = None
+        result.errors.append((str(plan.root), f"撤销记录写入失败: {type(exc).__name__}: {exc}"))
 
     if options is not None and getattr(options, "prune_empty", False) and mode == "move":
         source_root = Path(options.source).expanduser().absolute()

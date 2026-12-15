@@ -58,6 +58,11 @@ class TestDateParsing(unittest.TestCase):
         self.assertEqual(render_layout("%Y/%m", dt), ["2023", "05"])
         self.assertEqual(render_layout("{YYYY}-{MM}", None), ["_undated"])
 
+    def test_layout_absolute_template_drops_root(self):
+        dt = datetime(2023, 5, 9)
+        self.assertEqual(render_layout("/2023/{MM}", dt), ["2023", "05"])
+        self.assertEqual(render_layout("/{YYYY}/{MM}", dt), ["2023", "05"])
+
 
 class TestExifReader(unittest.TestCase):
     @classmethod
@@ -182,6 +187,16 @@ class TestPlannerAndExecutor(unittest.TestCase):
         self.assertTrue((self.base / "out" / "2019-05" / "jpeg_le.jpg").exists())
         self.assertTrue((self.source / "jpeg_le.jpg").exists())
 
+    def test_copy_leaves_duplicate_source(self):
+        jpg = self.jpg if hasattr(self, "jpg") else make_samples.wrap_jpeg(
+            make_samples.exif_block("2020-03-15 10:00:00"))
+        (self.source / "dup_a.jpg").write_bytes(jpg)
+        (self.source / "dup_b.jpg").write_bytes(jpg)
+        plan = build_plan(self.options(mode="copy", target=str(self.base / "out")))
+        result = execute(plan)
+        self.assertEqual(sorted(p.name for p in self.source.glob("dup_*.jpg")), ["dup_a.jpg", "dup_b.jpg"])
+        self.assertEqual(result.trashed, 0, "copy 模式不该动源目录里的重复文件")
+
     def test_conflict_renames(self):
         nested = self.source / "sub"
         nested.mkdir()
@@ -217,6 +232,20 @@ class TestPlannerAndExecutor(unittest.TestCase):
         self.assertEqual(result.failed, 1)
         self.assertEqual(result.done, 7)
         self.assertIsNotNone(result.undo_file)
+
+    def test_undo_write_failure_keeps_done(self):
+        import imagesorter.organizer as organizer
+        plan = self.options()
+        bp = build_plan(plan)
+        orig = organizer._write_undo
+        organizer._write_undo = lambda *a, **k: (_ for _ in ()).throw(OSError("disk full"))
+        try:
+            result = execute(bp)
+        finally:
+            organizer._write_undo = orig
+        self.assertEqual(result.done, 8)
+        self.assertIsNone(result.undo_file)
+        self.assertTrue(any("撤销" in msg for _, msg in result.errors))
 
 
 class TestRobustness(unittest.TestCase):
