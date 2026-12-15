@@ -234,3 +234,4 @@ Windows Server 2025 + Python 3.8.6：
 - PyInstaller 打出的 `ImageSorter.exe` 能正常启动
 
 代码按 3.8 的语法写，所有类型注解都用了 `from __future__ import annotations`；CI 实跑的是 3.9 和 3.12，见 `.github/workflows/tests.yml`。
+
