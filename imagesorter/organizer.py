@@ -24,6 +24,7 @@ class ExecResult:
     fallbacks: int = 0
     pruned: int = 0
     trashed: int = 0
+    deleted: int = 0
     cancelled: bool = False
     errors: list[tuple[str, str]] = field(default_factory=list)
     undo_file: Path | None = None
@@ -137,8 +138,9 @@ def execute(plan: Plan, on_event=None, should_cancel=None) -> ExecResult:
             if should_cancel and should_cancel():
                 result.cancelled = True
                 break
+            remove_permanently = bool(options is not None and getattr(options, "delete_duplicates", False))
             try:
-                if options is not None and getattr(options, "delete_duplicates", False):
+                if remove_permanently:
                     _make_writable(item.src)
                     os.unlink(long_path(item.src))
                     pairs.append({"src": str(item.src), "dst": "", "kind": "deleted"})
@@ -158,7 +160,10 @@ def execute(plan: Plan, on_event=None, should_cancel=None) -> ExecResult:
                 if on_event:
                     on_event("error", item, str(exc))
                 continue
-            result.trashed += 1
+            if remove_permanently:
+                result.deleted += 1
+            else:
+                result.trashed += 1
             if on_event:
                 on_event("trash", item, item.note)
 

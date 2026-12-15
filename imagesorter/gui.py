@@ -1254,6 +1254,8 @@ class App(tk.Tk):
         self.progress.configure(value=self.progress.cget("maximum"))
         if result.trashed:
             self._log(f"{result.trashed} 个重复文件已移入 .imagesorter_undo/trash")
+        if getattr(result, "deleted", 0):
+            self._log(f"{result.deleted} 个重复文件已直接删除")
         if result.fallbacks:
             self._log(f"{result.fallbacks} 个位置不支持硬链接，已改为复制")
         if result.pruned:
@@ -1262,7 +1264,9 @@ class App(tk.Tk):
             self._log(f"撤销记录已写入: {result.undo_file}")
         text = f"成功 {result.done} 个，失败 {result.failed} 个"
         if result.trashed:
-            text += f"，重复 {result.trashed} 个"
+            text += f"，重复 {result.trashed} 个（已移入隔离区）"
+        if getattr(result, "deleted", 0):
+            text += f"，重复 {result.deleted} 个（已直接删除）"
         if result.cancelled:
             text += "（已按用户要求停止）"
         self.var_status.set("整理完成 · " + text)
