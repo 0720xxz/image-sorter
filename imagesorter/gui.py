@@ -917,7 +917,11 @@ class App(tk.Tk):
         same = self.var_same.get()
         self.entry_target.configure(state="disabled" if same else "normal")
         if same:
+            if self.var_target.get().strip():
+                self._last_target = self.var_target.get().strip()
             self.var_target.set("")
+        elif not self.var_target.get().strip():
+            self.var_target.set(getattr(self, "_last_target", "") or str(default_output_dir()))
 
     def _current_settings(self) -> dict:
         return {
@@ -1161,7 +1165,7 @@ class App(tk.Tk):
                     self._post("log", f"[失败] {path}: {extra}")
 
             try:
-                result = undo(latest, on_event=on_event)
+                result = undo(latest, on_event=on_event, should_cancel=self.cancel_flag.is_set)
             except Exception as exc:  # noqa: BLE001
                 self._post("failed", f"撤销失败：{type(exc).__name__}: {exc}")
                 return

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -175,6 +176,9 @@ def render_layout(template: str, dt: datetime | None) -> list[str]:
     parts: list[str] = []
     normalized = text.replace("\\", "/")
     for raw in PurePosixPath(normalized).parts:
+        # 根部件 '/' 不是目录名，模板写成 /2023/{MM} 时不该产出 '_' 这一层
+        if raw in ("/", "//"):
+            continue
         part = sanitize_part(raw)
         if part not in ("", "."):
             parts.append(part)
@@ -192,7 +196,7 @@ def long_path(path: Path) -> str:
     260 character MAX_PATH limit that deep photo libraries regularly hit.
     """
     text = str(path)
-    if len(text) < 240:
+    if sys.platform != "win32" or len(text) < 240:
         return text
     try:
         absolute = str(Path(text).resolve())
