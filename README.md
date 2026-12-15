@@ -201,7 +201,7 @@ image-sorter/
 python -m unittest discover -s tests -t .
 ```
 
-38 个用例。造样本是用代码一个字节一个字节拼出来的 JPEG（大小端各一份）、PNG、WebP、TIFF、HEIC，不是拿别人的库互相验证。覆盖日期解析、格式读取、分月、重名、移动复制、撤销、只读文件、空文件、中途取消这些情况。
+48 个用例。造样本是用代码一个字节一个字节拼出来的 JPEG（大小端各一份）、PNG、WebP、TIFF、HEIC，不是拿别人的库互相验证。覆盖日期解析、格式读取、分月、重名、移动复制、撤销、只读文件、空文件、中途取消这些情况。
 
 界面另有一个跑真窗口的脚本，需要图形环境：
 
@@ -225,11 +225,11 @@ MIT，全文见 [LICENSE](LICENSE)。
 
 Windows Server 2025 + Python 3.8.6：
 
-- 35 个用例全过
+- 35 个用例全过（当时的数量，现已扩到 48 个）
 - 命令行实际整理 8 个样本文件，落到 8 个月份目录，0 失败
 - 撤销回退 8 个，源目录恢复原样
 - 508 个文件里有 322 个字符的超长路径，507 个移动成功、0 失败，撤销同样 0 失败
 - `verify.bat` 在 cmd 下跑完并输出“全部通过”
 - PyInstaller 打出的 `ImageSorter.exe` 能正常启动
 
-代码兼容 3.8 及以上，因为所有类型注解都用了 `from __future__ import annotations`。
+代码按 3.8 的语法写，所有类型注解都用了 `from __future__ import annotations`；CI 实跑的是 3.9 和 3.12，见 `.github/workflows/tests.yml`。
