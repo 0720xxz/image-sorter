@@ -75,7 +75,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fallback", choices=tuple(FALLBACK_LABELS), default="auto",
                         help="无拍摄时间时的兜底策略")
     parser.add_argument("--conflict", choices=tuple(CONFLICT_LABELS), default="rename")
-    parser.add_argument("--rename", action="store_true", help="按拍摄时间重命名文件")
+    parser.add_argument("--rename", dest="rename_files", action="store_true", default=True,
+                        help="按拍摄时间重命名文件（默认开启，与界面一致）")
+    parser.add_argument("--no-rename", dest="rename_files", action="store_false",
+                        help="保留原文件名")
     parser.add_argument("--prune-empty", action="store_true", help="整理后删掉变空的文件夹")
     parser.add_argument("--delete-duplicates", action="store_true",
                         help="内容重复的文件直接删掉，默认是移入隔离区")
@@ -127,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
         recursive=not args.flat,
         fallback=args.fallback,
         conflict=args.conflict,
-        rename_files=args.rename,
+        rename_files=args.rename_files,
         prune_empty=args.prune_empty,
         delete_duplicates=args.delete_duplicates,
         extensions=frozenset(extensions),
@@ -164,7 +167,9 @@ def main(argv: list[str] | None = None) -> int:
     if result.fallbacks:
         print(f"其中 {result.fallbacks} 个位置不支持硬链接，已改为复制")
     if result.trashed:
-        print(f"重复文件 {result.trashed} 个已处理")
+        print(f"重复文件 {result.trashed} 个已移入隔离区")
+    if result.deleted:
+        print(f"重复文件 {result.deleted} 个已直接删除")
     if result.pruned:
         print(f"清理了 {result.pruned} 个空文件夹")
     for item, message in result.errors[:10]:
