@@ -232,7 +232,11 @@ def undo(undo_path: Path, on_event=None, should_cancel=None) -> ExecResult:
         if on_event:
             on_event("undo", dst, str(src))
 
-    _prune_empty_dirs({Path(entry.get("dst", "")).parent for entry in items}, Path(data.get("root", "")))
+    # 直接删掉的条目没有 dst，不能让它展开成当前目录去参与清理
+    prune_dirs = {
+        Path(entry["dst"]).parent for entry in items if entry.get("dst")
+    }
+    _prune_empty_dirs(prune_dirs, Path(data.get("root", "")))
 
     if not result.cancelled and result.failed == 0:
         try:

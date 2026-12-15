@@ -320,13 +320,15 @@ def mark_duplicates(plan: Plan) -> None:
 def _unique_target(dst: Path, reserved: set[str], on_conflict: str) -> tuple[Path | None, str]:
     """Resolve collisions against disk and against earlier plan entries."""
     key = str(dst).lower()
-    exists = path_exists(dst) or key in reserved
-    if not exists:
+    if key not in reserved and not path_exists(dst):
         reserved.add(key)
         return dst, ""
     if on_conflict == "skip":
         return None, "目标已存在"
-    if on_conflict == "overwrite":
+    if key in reserved:
+        # 同批次里已经有文件要落在这个名字上；覆盖模式会把前一个吃掉，一律改名
+        on_conflict = "rename"
+    elif on_conflict == "overwrite":
         reserved.add(key)
         return dst, "将覆盖"
     stem, suffix = dst.stem, dst.suffix

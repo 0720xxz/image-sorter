@@ -80,6 +80,16 @@ def heif_brand(brand: bytes) -> bytes:
         b"heic" + struct.pack(">I", 0), brand + struct.pack(">I", 0), 1)
 
 
+def video_with_huge_mvhd() -> bytes:
+    """mvhd v1 的 creation_time 是 64 位：坏文件可以写到无法解释的值。"""
+    mvhd = make_samples._box(
+        b"mvhd",
+        b"\x01\x00\x00\x00" + struct.pack(">Q", 2 ** 62) + b"\x00" * 20,
+    )
+    ftyp = make_samples._box(b"ftyp", b"isom" + struct.pack(">I", 512) + b"isommp41")
+    return ftyp + make_samples._box(b"moov", mvhd)
+
+
 def video_brand(brand: bytes) -> bytes:
     base = make_samples.wrap_mp4(VIDEO_UTC)
     # ftyp 里的第一处 brand 换成目标品牌
@@ -163,6 +173,12 @@ class TestFormatMatrix(unittest.TestCase):
             path = self.root / name
             path.write_bytes(b"\x00\x13\x37" * 100)
             self.assertIsNone(read_meta(path).when)
+
+    def test_huge_mvhd_timestamp_is_ignored(self):
+        """64 位 creation_time 溢出时按“没有时间”处理，不能拖垮整次扫描。"""
+        path = self.root / "overflow.mp4"
+        path.write_bytes(video_with_huge_mvhd())
+        self.assertIsNone(read_meta(path).when)
 
     def test_truncated_variants_are_safe(self):
         for ext, payload, *_rest in cases():

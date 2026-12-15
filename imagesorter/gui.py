@@ -1108,11 +1108,7 @@ class App(tk.Tk):
         plan = self.plan
 
         def on_event(kind: str, item, extra: str) -> None:
-            if kind == "error":
-                self._post("log", f"[失败] {item.src.name}: {extra}")
-            else:
-                self._post("log", f"[{extra}] {item.src.name} -> {item.dst}")
-                self._post("progress_value", extra)
+            self._on_exec_event(kind, item, extra)
 
         def work() -> None:
             try:
@@ -1123,6 +1119,19 @@ class App(tk.Tk):
             self._post("exec_done", result)
 
         self._start_worker(work)
+
+    def _on_exec_event(self, kind: str, item, extra: str) -> None:
+        """整理线程的回调：只往队列里塞事件，不碰 Tk。
+
+        "pruned" 这类批次级事件没有具体文件，item 是 None，不能当 Item 用。
+        """
+        if kind == "error":
+            self._post("log", f"[失败] {item.src.name}: {extra}")
+        elif item is None:
+            self._post("log", f"[{extra}]")
+        else:
+            self._post("log", f"[{extra}] {item.src.name} -> {item.dst}")
+            self._post("progress_value", extra)
 
     def _undo_latest(self) -> None:
         root = self._effective_target()

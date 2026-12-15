@@ -376,7 +376,11 @@ def _heif_exif(buf: bytes):
 def _mvhd_to_datetime(seconds: int) -> datetime | None:
     if not seconds:
         return None
-    moment = EPOCH_1904 + timedelta(seconds=seconds)
+    try:
+        moment = EPOCH_1904 + timedelta(seconds=seconds)
+    except (OverflowError, ValueError):
+        # 坏文件里的 creation_time 可以是大到无法解释的 64 位值
+        return None
     if not (1970 <= moment.year <= 2100):
         return None
     # QuickTime 存的是 UTC，转成本地时间才和用户的印象对得上
