@@ -142,6 +142,19 @@ class TestPlannerAndExecutor(unittest.TestCase):
         # No EXIF, no date in name -> file mtime fallback
         self.assertEqual(by_name["no_date.jpg"].source_tag, "文件时间")
 
+    def test_same_batch_collision_never_overwrites(self):
+        """同批次两张照片抢同一个名字：覆盖模式也只本批改名，不吃掉前一个。"""
+        jpg = make_samples.wrap_jpeg(make_samples.exif_block("2020-03-15 10:00:00"))
+        (self.source / "one.jpg").write_bytes(jpg)
+        (self.source / "two.jpg").write_bytes(jpg + b"\x00" * 4)
+        plan = build_plan(self.options(conflict="overwrite", rename_files=True))
+        mine = [i for i in plan.todo if i.when == datetime(2020, 3, 15, 10, 0, 0)]
+        self.assertEqual(len({i.dst for i in mine}), 2, "同批次撞名必须落到不同名字")
+        result = execute(plan)
+        self.assertEqual(result.failed, 0)
+        names = sorted(p.name for p in (self.source / "2020-03").glob("*.jpg"))
+        self.assertEqual(names, ["20200315_100000.jpg", "20200315_100000_001.jpg"])
+
     def test_move_then_undo(self):
         plan = build_plan(self.options())
         result = execute(plan)
