@@ -235,3 +235,10 @@ Windows Server 2025 + Python 3.8.6：
 
 代码按 3.8 的语法写，所有类型注解都用了 `from __future__ import annotations`；CI 实跑的是 3.9 和 3.12，见 `.github/workflows/tests.yml`。
 
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://ghstats.0720xxz.com/x/vnum?theme=dark&v=6" />
+    <source media="(prefers-color-scheme: light)" srcset="https://ghstats.0720xxz.com/x/vnum?theme=light&v=6" />
+    <img src="https://ghstats.0720xxz.com/x/vnum?theme=dark&v=6" alt="访客" />
+  </picture>
+</div>
